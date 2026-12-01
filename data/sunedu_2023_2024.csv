@@ -1,0 +1,88 @@
+grupo,nombre_sunedu,puesto,puntaje,k
+Privada,U. Peruana Cayetano Heredia,1,100.00,upch
+Privada,U. de San Martín de Porres,2,77.15,usmp
+Privada,Pont. U. Católica del Perú,3,76.04,pucp
+Privada,U. de Ingeniería y Tecnología,4,61.74,utec
+Privada,U. Científica del Sur,5,56.14,ucsur
+Privada,U. San Ignacio de Loyola,6,52.50,usil
+Privada,U. César Vallejo,7,50.51,ucv
+Privada,U. del Pacífico,8,47.90,up
+Privada,U. Peruana de Ciencias Aplicadas,9,45.71,upc
+Privada,U. Católica de Santa María,10,42.77,ucsm
+Privada,U. Ricardo Palma,11,38.39,urp
+Privada,U. Señor de Sipán,12,38.31,uss
+Privada,U. Peruana Unión,13,37.52,upeu
+Privada,U. de Piura,14,36.60,udep
+Privada,U. ESAN,15,36.09,esan
+Privada,U. de Lima,16,33.31,universidad-de-lima
+Privada,U. Privada del Norte,17,31.34,upn
+Privada,U. Continental,18,30.13,ucci
+Privada,U. Católica San Pablo,19,29.36,ucsp
+Privada,U. Privada San Juan Bautista,20,28.57,upsjb
+Privada,U. Le Cordon Bleu,21,28.24,
+Privada,U. Privada Norbert Wiener,22,28.05,universidad-norbert-wiener
+Privada,U. Antonio Ruiz de Montoya,23,27.66,uarm
+Privada,U. Tecnológica del Perú,24,27.31,utp
+Privada,U. Marcelino Champagnat,25,26.57,umch
+Privada,U. Femenina del Sagrado Corazón,26,25.32,unif
+Privada,U. Andina del Cusco,27,24.85,uac
+Privada,U. La Salle,28,24.69,
+Privada,Facultad de Teología Pont. y Civil de Lima,29,24.04,
+Privada,U. Autónoma del Perú,30,23.95,
+Privada,U. Católica Santo Toribio de Mogrovejo,31,22.34,usat
+Privada,U. Privada de Tacna,32,21.32,upt
+Privada,U. de Huánuco,33,20.09,udh
+Privada,U. Privada Antenor Orrego,34,18.48,upao
+Privada,U. Tecnológica de los Andes,35,18.28,utea
+Privada,Asociación Civil U. de Ciencias y Humanidades,36,15.08,uch
+Privada,U. de Ciencias y Artes de América Latina,37,14.41,ucal
+Privada,U. Autónoma de Ica,38,13.19,
+Privada,U. Católica de Trujillo Benedicto XVI,39,12.71,catholic-university-of-trujillo
+Privada,U. Jaime Bausate y Meza,40,11.67,
+Privada,U. María Auxiliadora,41,11.46,
+Privada,U. Peruana Los Andes,42,11.08,upla
+Privada,U. Católica Sedes Sapientiae,43,10.94,ucss
+Privada,U. Privada de Huancayo Franklin Roosevelt,44,9.30,
+Privada,U. para el Desarrollo Andino,45,1.00,udea
+Pública,U. N. Agraria La Molina,1,100.00,unalm
+Pública,U. N. Mayor de San Marcos,2,93.75,unmsm
+Pública,U. N. Toribio Rodríguez de Mendoza de Amazonas,3,81.84,untrm
+Pública,U. N. José María Arguedas,4,74.51,unajma
+Pública,U. N. de la Amazonía Peruana,5,71.91,unap
+Pública,U. N. de San Agustín de Arequipa,6,71.23,unsa
+Pública,U. N. de Ingeniería,7,69.05,uni
+Pública,U. N. Autónoma de Huanta,8,68.82,
+Pública,U. N. de Moquegua,9,68.26,unam
+Pública,U. N. de Frontera,10,64.79,
+Pública,U. N. de Jaén,11,59.32,
+Pública,U. N. de Trujillo,12,59.11,unt
+Pública,U. N. de San Antonio Abad del Cusco,13,58.56,unsaac
+Pública,U. N. Tecnológica de Lima Sur,14,56.73,untels
+Pública,U. N. Santiago Antúnez de Mayolo,15,55.48,unasam
+Pública,U. N. del Altiplano,16,55.40,unap-altiplano
+Pública,U. N. Hermilio Valdizán de Huánuco,17,53.51,unheval
+Pública,U. N. Federico Villarreal,18,53.37,unfv
+Pública,U. N. de Barranca,19,52.55,
+Pública,U. N. San Luis Gonzaga,20,51.62,unica
+Pública,U. N. de San Martín,21,51.32,unsm
+Pública,U. N. del Centro del Perú,22,51.25,uncp
+Pública,U. N. de Piura,23,50.03,unp
+Pública,U. N. Intercultural de la Amazonía,24,48.81,unia
+Pública,U. N. Amazónica de Madre de Dios,25,47.67,unamad
+Pública,U. N. de Juliaca,26,46.66,
+Pública,U. N. de Cañete,27,43.15,
+Pública,U. N. Daniel Alcides Carrión,28,42.75,undac
+Pública,U. N. del Callao,29,40.41,unac
+Pública,U. N. de Tumbes,30,40.38,unt-tumbes
+Pública,U. N. Agraria de la Selva,31,38.84,unas
+Pública,U. N. Micaela Bastidas de Apurímac,32,37.63,unamba
+Pública,U. N. Autónoma de Alto Amazonas,33,36.61,
+Pública,U. N. de San Cristóbal de Huamanga,34,35.97,unsch
+Pública,U. N. de Cajamarca,35,35.27,unc
+Pública,U. N. Jorge Basadre Grohmann,36,34.77,unjbg
+Pública,U. N. José Faustino Sánchez Carrión,37,34.15,unjfsc
+Pública,U. N. de Educación Enrique Guzmán y Valle,38,22.80,une
+Pública,U. N. Autónoma de Chota,39,5.83,
+Pública,U. N. de Huancavelica,40,4.23,unh
+Pública,U. N. del Santa,41,1.63,uns
+Pública,U. N. de Ucayali,42,1.00,unu

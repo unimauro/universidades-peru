@@ -20,7 +20,7 @@ La lista de universidades es la del JSON existente (exclusiones tipo
 Uso:  python actualizar.py [--limit N] [--sin-cache]
 Requiere venv con: requests pandas pyarrow  (ver etl/README.md)
 """
-import argparse, hashlib, json, math, os, subprocess, sys, time
+import argparse, datetime, glob, hashlib, json, math, os, subprocess, sys, time
 import urllib.parse
 
 import requests
@@ -29,7 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data", "universidades.json")
 CACHE = os.path.join(HERE, "cache")
-MAILTO = "unimauro@gmail.com"
+UA = "observatorio-universidades-peru/1.0 (datos abiertos; sin correo)"
 
 ANIO_PUBS = 2025          # último año cerrado de publicaciones
 VENTANA = (2021, 2025)    # ventana reciente
@@ -70,6 +70,40 @@ TIPO_ES = {
 }
 
 
+# Correcciones manuales verificadas (dic-2026). Se aplican sobre la lista base.
+# tipo: en jun-2026 se marcaron por error 8 privadas como "Pública" (no tienen
+# pliego MEF; son asociaciones/privadas). Nombres: OpenAlex trae algunos en inglés.
+CORRECCIONES = {
+    "ucsm": {"tipo": "Privada"}, "usil": {"tipo": "Privada"}, "utec": {"tipo": "Privada", "acron": "UTEC"},
+    "universidad-de-lima": {"tipo": "Privada", "acron": "Ulima"}, "udep": {"tipo": "Privada"},
+    "usmp": {"tipo": "Privada"},
+    "catholic-university-of-trujillo": {"tipo": "Privada", "name": "Universidad Católica de Trujillo Benedicto XVI", "acron": "UCT"},
+    "uprit": {"tipo": "Privada", "name": "Universidad Privada de Trujillo"},
+    "unamad": {"name": "Universidad Nacional Amazónica de Madre de Dios", "acron": "UNAMAD"},
+    "upao": {"name": "Universidad Privada Antenor Orrego", "acron": "UPAO"},
+    "catholic-university-los-angeles-of-chimb": {"name": "Universidad Católica Los Ángeles de Chimbote", "acron": "ULADECH"},
+    "upd": {"name": "Universidad Privada Leonardo Da Vinci"},
+    "upla": {"name": "Universidad Peruana Los Andes"},
+    "ucal": {"name": "Universidad de Ciencias y Artes de América Latina", "acron": "UCAL"},
+    "universidad-norbert-wiener": {"acron": "UPNW"},
+}
+SUNEDU_CSV = os.path.join(ROOT, "data", "sunedu_2023_2024.csv")
+
+
+def cargar_sunedu():
+    """k -> {p: puesto oficial, g: 'Pública'|'Privada', pts: puntaje} (Ranking SUNEDU V Informe Bienal 2023-2024)."""
+    import csv
+    if not os.path.exists(SUNEDU_CSV):
+        return {}, {}
+    out, n = {}, {}
+    with open(SUNEDU_CSV, newline="") as f:
+        for r in csv.DictReader(f):
+            n[r["grupo"]] = n.get(r["grupo"], 0) + 1
+            if r["k"]:
+                out[r["k"]] = {"p": int(r["puesto"]), "g": r["grupo"], "pts": float(r["puntaje"])}
+    return out, n
+
+
 def log(*a):
     print(*a, flush=True)
 
@@ -85,7 +119,7 @@ def get_json(url, usar_cache=True, intentos=4):
     for i in range(intentos):
         try:
             r = requests.get(url, timeout=90,
-                             headers={"User-Agent": f"observatorio-universidades-peru (mailto:{MAILTO})"})
+                             headers={"User-Agent": UA})
             if r.status_code == 200:
                 d = r.json()
                 with open(ruta, "w") as f:
@@ -156,7 +190,7 @@ def issn8(s):
 
 # ---------- OpenAlex por universidad ----------
 def datos_institucion(oa_id):
-    d = get_json(f"{OA}/institutions/{oa_id}?mailto={MAILTO}")
+    d = get_json(f"{OA}/institutions/{oa_id}")
     cy = {y["year"]: y["works_count"] for y in d.get("counts_by_year", [])}
     topics = d.get("topics", [])
     campos = {}
@@ -183,20 +217,20 @@ def datos_institucion(oa_id):
 
 def contar_ns(oa_id):
     d = get_json(f"{OA}/works?filter=institutions.id:{oa_id},"
-                 f"primary_location.source.issn:{ISSN_NS}&per-page=1&mailto={MAILTO}")
+                 f"primary_location.source.issn:{ISSN_NS}&per-page=1")
     return d["meta"]["count"]
 
 
 def contar_investigadores(oa_id):
     d = get_json(f"{OA}/authors?filter=last_known_institutions.id:{oa_id},"
-                 f"works_count:%3E4&per-page=1&mailto={MAILTO}")
+                 f"works_count:%3E4&per-page=1")
     return d["meta"]["count"]
 
 
 def fuentes_uni(oa_id):
     """[(source_id, n_works)] top 200 revistas de la uni."""
     d = get_json(f"{OA}/works?filter=institutions.id:{oa_id}"
-                 f"&group_by=primary_location.source.id&per-page=200&mailto={MAILTO}")
+                 f"&group_by=primary_location.source.id&per-page=200")
     out = []
     for g in d.get("group_by", []):
         k = g.get("key") or ""
@@ -211,7 +245,7 @@ def resolver_issn(source_ids, cache_issn):
     for i in range(0, len(faltan), 50):
         lote = faltan[i:i + 50]
         d = get_json(f"{OA}/sources?filter=ids.openalex:{'|'.join(lote)}"
-                     f"&per-page=50&select=id,issn_l,issn&mailto={MAILTO}")
+                     f"&per-page=50&select=id,issn_l,issn")
         for s in d.get("results", []):
             sid = s["id"].rsplit("/", 1)[1]
             issns = set()
@@ -284,6 +318,26 @@ def calcular_scores(unis):
     return p95
 
 
+CORTE = datetime.date.today().isoformat()
+
+
+def sembrar_issn(cache_issn):
+    """Reutiliza ISSN de respuestas /sources ya cacheadas (ahorra cuota OpenAlex)."""
+    for ruta in glob.glob(os.path.join(CACHE, "*.json")):
+        try:
+            with open(ruta) as f:
+                d = json.load(f)
+        except Exception:
+            continue
+        if not isinstance(d, dict):
+            continue
+        for s in d.get("results") or []:
+            if isinstance(s, dict) and set(s) <= {"id", "issn_l", "issn"} and "issn_l" in s:
+                sid = s["id"].rsplit("/", 1)[1]
+                issns = {issn8(x) for x in ([s.get("issn_l")] + (s.get("issn") or [])) if x}
+                cache_issn[sid] = [x for x in issns if len(x) == 8]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="solo N universidades (prueba)")
@@ -304,11 +358,14 @@ def main():
 
     log("3) OpenAlex por universidad…")
     cache_issn, nuevos = {}, []
+    sembrar_issn(cache_issn)
+    log(f"  ISSN sembrados desde caché: {len(cache_issn)}")
     for i, b in enumerate(unis_base, 1):
         oa_id = b["oa"].rsplit("/", 1)[1]
         u = {k: b[k] for k in ("k", "name", "acron", "tipo", "city", "lat", "lng", "oa", "ror") if k in b}
         if "pliego" in b:
             u["pliego"] = b["pliego"]
+        u.update(CORRECCIONES.get(u["k"], {}))
         try:
             u.update(datos_institucion(oa_id))
         except Exception as e:
@@ -360,13 +417,29 @@ def main():
 
     log("4) Índice y meta…")
     p95 = calcular_scores(nuevos)
+    nuevos.sort(key=lambda x: x["rank"])   # el front asume orden por rank
+
+    # cruce SUNEDU: puesto oficial (dentro de su grupo) vs puesto del Índice
+    # entre las MISMAS universidades del grupo que están en ambas listas
+    sun, sun_n = cargar_sunedu()
+    for g in ("Pública", "Privada"):
+        comunes = [u for u in nuevos if u["k"] in sun and sun[u["k"]]["g"] == g]
+        for i, u in enumerate(sorted(comunes, key=lambda x: -x["score"]), 1):
+            su = sun[u["k"]]
+            u["sun_p"], u["sun_pts"], u["sun_g"] = su["p"], su["pts"], g
+            u["sun_n"] = sun_n.get(g)
+            u["idx_g"], u["idx_gn"] = i, len(comunes)
+        # puesto SUNEDU re-numerado dentro del subconjunto común (comparación justa)
+        for i, u in enumerate(sorted(comunes, key=lambda x: x["sun_p"]), 1):
+            u["sun_c"] = i
+    log(f"  SUNEDU: {sum(1 for u in nuevos if 'sun_p' in u)} universidades cruzadas")
 
     # tipos de documento (una consulta agrupada, en 2 lotes)
     ids = [b["oa"].rsplit("/", 1)[1] for b in unis_base]
     tipos_n = {}
     for i in range(0, len(ids), 50):
         d = get_json(f"{OA}/works?filter=institutions.id:{'|'.join(ids[i:i+50])}"
-                     f"&group_by=type&per-page=50&mailto={MAILTO}")
+                     f"&group_by=type&per-page=50")
         for g in d.get("group_by", []):
             tipos_n[g["key"]] = tipos_n.get(g["key"], 0) + g["count"]
     tipos = {}
@@ -383,7 +456,8 @@ def main():
     meta = dict(base["meta"])
     con_pres = [u for u in nuevos if u.get("pim")]
     meta.update({
-        "extraido": "2026-07",
+        "extraido": CORTE[:7],
+        "corte": CORTE,
         "total": len(nuevos),
         "n_publicas": sum(1 for u in nuevos if u["tipo"] == "Pública"),
         "n_privadas": sum(1 for u in nuevos if u["tipo"] == "Privada"),
@@ -396,6 +470,9 @@ def main():
             key=lambda t: -t[1])][:12],
         "tipos": tipos,
         "ns_total": sum(u["ns"] for u in nuevos),
+        "sunedu": {"fuente": "SUNEDU · Ranking Universitario del V Informe Bienal 2023-2024 (publicado 18-nov-2026; versión 24-nov-2026)",
+                   "url": "https://www.gob.pe/institucion/sunedu/informes-publicaciones/8838541-ranking-universitario-del-v-informe-bienal-2023-2024",
+                   "n": sun_n, "cruzadas": sum(1 for u in nuevos if "sun_p" in u)},
         "ns_unis": sum(1 for u in nuevos if u["ns"] > 0),
         "idi_total": round(sum(u.get("idi") or 0 for u in nuevos), 1),
         "idi_dev_total": round(sum(u.get("idi_dev") or 0 for u in nuevos), 1),
@@ -420,6 +497,19 @@ def main():
                              "solo universidades públicas tienen pliego presupuestal."),
     })
     meta["cobertura"] = meta["cobertura"].replace("PIM 2025", f"PIM/devengado {ANIO_PUBS}")
+    cp = dict(meta.get("cobertura_publicas") or {})
+    cp["nota"] = ("De 62 universidades públicas en el padrón presupuestal del Estado (MEF/SIAF), 37 tienen perfil "
+                  "de investigación en OpenAlex; el resto no aparece o tiene perfil fragmentado (muchas son nuevas o "
+                  "pequeñas). Tipo pública/privada: pública = tiene pliego MEF (o es universidad nacional). "
+                  "Corrección dic-2026: 8 privadas figuraban por error como públicas.")
+    meta["cobertura_publicas"] = cp
+    cal = dict(meta.get("calidad") or {})
+    lim = [x for x in cal.get("limitaciones", []) if "reconstruy" not in x]
+    lim.append("OpenAlex reconstruyó su base a fines de 2025-2026 (nuevo grafo de citas y más repositorios/tesis): "
+               "las cifras de esta extracción NO son comparables con extracciones anteriores (p. ej. jul-2026). "
+               "Compare universidades dentro de la misma extracción, no contra cifras viejas.")
+    cal["limitaciones"] = lim
+    meta["calidad"] = cal
 
     salida = {"unis": nuevos, "meta": meta}
     prev = os.path.join(CACHE, "universidades.prev.json")
